@@ -1,0 +1,6 @@
+{
+  "name": "Trade Market",
+  "description": "Practice trading platform with virtual coins, scheduled packages, 3-level referral teams, rewards, and an integrated admin console powered by Supabase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
