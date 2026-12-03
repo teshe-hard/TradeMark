@@ -1,5 +1,6 @@
 import "dotenv/config";
-import express, { NextFunction, Request, Response } from "express";
+import express from "express";
+import type { NextFunction, Request, Response } from "express";
 import path from "path";
 import fs from "fs";
 import crypto from "crypto";
@@ -7,7 +8,8 @@ import net from "net";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { fileURLToPath } from "url";
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 if (typeof net.setDefaultAutoSelectFamilyAttemptTimeout === "function") {
   net.setDefaultAutoSelectFamilyAttemptTimeout(2000);
@@ -2885,19 +2887,31 @@ app.use((error: any, _req: Request, res: Response, next: NextFunction) => {
 // ------------------------------------------------------------
 
 async function startServer() {
-  if (process.env.NODE_ENV !== "production") {
-    const { createServer: createViteServer } = await import("vite");
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
-    });
-    app.use(vite.middlewares);
-  } else {
+  const serveStaticDist = () => {
     const distDir = path.join(__dirname, "dist");
     app.use(express.static(distDir));
     app.get("/{*splat}", (_req, res) => {
       res.sendFile(path.join(distDir, "index.html"));
     });
+  };
+
+  const isProd =
+    process.env.NODE_ENV === "production" ||
+    process.env.npm_lifecycle_event === "start";
+
+  if (!isProd) {
+    try {
+      const { createServer: createViteServer } = await import("vite");
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: "spa",
+      });
+      app.use(vite.middlewares);
+    } catch {
+      serveStaticDist();
+    }
+  } else {
+    serveStaticDist();
   }
 
   app.listen(PORT, "0.0.0.0", () => {
